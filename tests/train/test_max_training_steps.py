@@ -283,6 +283,7 @@ class TestConfigRoundTrips:
 # ---------------------------------------------------------------------------
 
 
+@requires_transformers
 @pytest.mark.asyncio
 async def test_example_async_trainer_stops_at_max_training_steps():
     """The one-step-off trainer stops after max_training_steps, mid-epoch and before later epochs, and cancels its
