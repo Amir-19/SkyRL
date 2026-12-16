@@ -762,3 +762,21 @@ def test_batch_advantage_normalization_ignores_padding_rows():
     real = data["advantages"][data["response_mask"].bool()]
     expected = (real - real.mean()) / real.std(unbiased=False) / data["loss_mask"].sum()
     torch.testing.assert_close(normalize(data)[data["response_mask"].bool()], expected)
+
+
+def test_policy_throughput_metrics():
+    """trainer/tokens_per_second_per_gpu counts the attention mask over the update time and policy GPUs; the sync,
+    fully-async, partial-rollout and one-step-off trainers all log it through this method."""
+    trainer = RayPPOTrainer.__new__(RayPPOTrainer)
+    trainer._num_training_gpus = 4
+    mask = torch.tensor([[1, 1, 1, 0], [1, 1, 1, 1]])
+    batch = TrainingInputBatch({"sequences": torch.zeros_like(mask), "attention_mask": mask})
+
+    trainer.all_timings = {"train_critic_and_policy": 0.5}
+    assert trainer.policy_throughput_metrics(batch) == {"trainer/tokens_per_second_per_gpu": 7 / (0.5 * 4)}
+
+    # No update timing (or a zero one): nothing to report rather than a division by zero.
+    trainer.all_timings = {}
+    assert trainer.policy_throughput_metrics(batch) == {}
+    trainer.all_timings = {"train_critic_and_policy": 0.0}
+    assert trainer.policy_throughput_metrics(batch) == {}
