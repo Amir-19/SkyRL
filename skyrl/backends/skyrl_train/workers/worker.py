@@ -727,8 +727,9 @@ class Worker(DistributedTorchRayActor):
     def _forward_micro_batch(self, micro_batch: TrainingInputBatch) -> TrainingOutputBatch:
         raise NotImplementedError()
 
-    def save_checkpoint(self, ckpt_dir: str, tokenizer=None):
-        self.strategy.save_checkpoint(
+    def save_checkpoint(self, ckpt_dir: str, tokenizer=None) -> bool:
+        """Returns whether this rank's write is complete (see ``finalize_pending_saves``)."""
+        return self.strategy.save_checkpoint(
             model=self.model,
             optimizer=self.optimizer,
             scheduler=self.scheduler,
